@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARCADE</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--c:#33ff66;--dim:#0f5a25;--bg:#000;--glow:0 0 6px var(--c),0 0 14px var(--c);}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--c);font-family:'VT323',monospace;font-size:20px;cursor:crosshair;overflow-x:hidden}
+body.rainbow{animation:hue 3s linear infinite}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+#rain{position:fixed;inset:0;z-index:0;opacity:.18;pointer-events:none}
+.crt::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 2px,transparent 2px 4px)}
+.crt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.75) 100%);animation:flick .15s infinite}
+@keyframes flick{50%{opacity:.93}}
+.px{font-family:'Press Start 2P',monospace}
+#boot{position:fixed;inset:0;background:#000;z-index:10000;padding:40px;font-size:24px;text-shadow:var(--glow);cursor:pointer;transition:opacity .4s}
+#boot.out{opacity:0;pointer-events:none}
+#boot .press{margin-top:30px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.sidebar{position:fixed;left:0;top:0;width:64px;height:100vh;background:#000;border-right:3px double var(--c);padding:12px 6px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;z-index:50}
+.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:var(--c)}
+.sidebar-btn{font-family:'Press Start 2P';font-size:12px;background:#000;color:var(--c);border:2px solid var(--c);padding:8px 0;cursor:pointer}
+.sidebar-btn:hover{background:var(--c);color:#000;box-shadow:var(--glow)}
+.sidebar-btn.empty{opacity:.25}
+.main-content{position:relative;z-index:1;margin-left:64px;padding:24px}
+header{text-align:center;margin-bottom:10px}
+h1{font-family:'Press Start 2P';font-size:clamp(28px,6vw,64px);margin:10px 0;text-shadow:var(--glow);letter-spacing:4px;animation:glitch 4s infinite}
+@keyframes glitch{0%,92%,100%{transform:none}93%{transform:translate(-3px,1px);text-shadow:-3px 0 #f0f,3px 0 #0ff}95%{transform:translate(3px,-1px)}}
+.sub{animation:blink 1.2s steps(1) infinite}
+.hud{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border:3px double var(--c);padding:10px 16px;margin:16px auto;max-width:1100px;font-family:'Press Start 2P';font-size:11px}
+.ticker{overflow:hidden;white-space:nowrap;border-top:1px dashed var(--c);border-bottom:1px dashed var(--c);max-width:1100px;margin:0 auto 16px}
+.ticker span{display:inline-block;padding-left:100%;animation:scroll 25s linear infinite}
+@keyframes scroll{to{transform:translateX(-100%)}}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:1100px;margin:0 auto 20px}
+#q{flex:1;min-width:220px;max-width:480px;background:#000;color:var(--c);border:3px solid var(--c);padding:12px;font-family:'Press Start 2P';font-size:12px;outline:none}
+#q:focus{box-shadow:var(--glow)}
+.btn{font-family:'Press Start 2P';font-size:11px;background:#000;color:var(--c);border:3px solid var(--c);padding:12px 14px;cursor:pointer}
+.btn:hover{background:var(--c);color:#000}
+.btn:active{transform:translateY(2px)}
+.shelf{max-width:1100px;margin:0 auto 24px}
+.shelf h3{font-family:'Press Start 2P';font-size:13px;margin:0 0 10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;border:2px solid var(--c);padding:4px 8px;cursor:pointer}
+.chip:hover{background:var(--c);color:#000}
+.chip img{width:24px;height:24px;object-fit:cover;image-rendering:pixelated}
+.none{opacity:.5}
+.letter-section{max-width:1100px;margin:0 auto 34px}
+.letter-section.empty,.letter-section.hide{display:none}
+.letter-header{font-family:'Press Start 2P';font-size:22px;border-bottom:3px double var(--c);padding-bottom:8px;margin-bottom:14px;text-shadow:var(--glow)}
+.letter-header::before{content:"> "}
+.buttons-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.empty-message{display:none}
+.tile{position:relative;border:3px solid var(--dim);padding:10px;text-align:center;cursor:pointer;background:rgba(0,20,5,.6);transition:transform .1s}
+.tile:hover{border-color:var(--c);box-shadow:var(--glow);transform:translateY(-3px)}
+.tile:hover .nm::before{content:"▶ "}
+.tile.extra{border-color:#ffe600}
+.tile.extra::after{content:"NEW";position:absolute;bottom:4px;right:6px;font-family:'Press Start 2P';font-size:8px;color:#ffe600}
+.tile img{width:72px;height:72px;image-rendering:pixelated;display:block;margin:0 auto 8px;border:2px solid var(--dim);background:#001a08}
+.tile img.real{image-rendering:auto;object-fit:cover;filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(3);transition:filter .2s}
+.tile:hover img.real{filter:none}
+.tile img.loading{animation:blink .6s steps(1) infinite}
+.tile .nm{font-size:20px;line-height:1.1;word-break:break-word}
+.tile .ico{position:absolute;top:4px;left:6px;font-size:18px}
+.star{position:absolute;top:4px;right:6px;background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer}
+.star.on{color:#ffe600;text-shadow:0 0 8px #ffe600}
+.tile.hide{display:none}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000;border:3px solid var(--c);padding:12px 18px;font-family:'Press Start 2P';font-size:11px;z-index:9000;display:none;box-shadow:var(--glow)}
+footer{text-align:center;opacity:.6;margin:40px 0 20px;font-size:16px}
+@media(max-width:700px){.sidebar{width:48px}.main-content{margin-left:48px;padding:12px}.hud{font-size:9px}}
+</style>
+</head>
+<body class="crt">
+<canvas id="rain"></canvas>
+<div id="boot"><div id="bootText"></div><div class="press px">CLICK OR PRESS ANY KEY</div></div>
+<div class="sidebar" id="sidebar"></div>
+
+<div class="main-content">
+  <header>
+    <h1>ARCADE</h1>
+    <div class="px sub" style="font-size:11px">INSERT COIN TO PLAY</div>
+  </header>
+  <div class="hud">
+    <span>1UP <b id="coins">000000</b></span>
+    <span>GAMES <b id="count">0</b></span>
+    <span>HI-SCORE <b id="hi">000000</b></span>
+    <span id="clock">00:00:00</span>
+  </div>
+  <div class="ticker"><span>*** WELCOME, PLAYER ONE *** NEW: RETRO BOWL MODDED *** PRESS / TO SEARCH *** PRESS R FOR A RANDOM GAME *** ★ YOUR FAVORITES *** THERE MAY BE A SECRET CODE... ***</span></div>
+  <div class="controls">
+    <input id="q" placeholder="SEARCH_" autocomplete="off">
+    <button class="btn" id="randBtn">🎲 RANDOM</button>
+    <button class="btn" id="themeBtn">🎨 THEME</button>
+    <button class="btn" id="soundBtn">🔊 SOUND</button>
+    <button class="btn" id="rainBtn">🌧 RAIN</button>
+    <button class="btn" id="reloadBtn">↻ RELOAD</button>
+  </div>
+  <div class="shelf"><h3>★ FAVORITES</h3><div class="chips" id="favs"></div></div>
+  <div class="shelf"><h3>⏱ RECENTLY PLAYED</h3><div class="chips" id="recent"></div></div>
+  <div id="sections-container"></div>
+  <footer>© 1985 ARCADE SYSTEMS · GAME OVER IS JUST THE BEGINNING</footer>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ===== YOUR EXTRA GAMES (add more here later) ===== */
+const EXTRAS=[
+ {name:'clRetro Bowl Modded',repo:'jaxsonbunch/retro-bowl-modded',branch:'main',file:'index.html',letter:'R'}
+];
+
+/* ===== STORAGE ===== */
+const S={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let favs=S.get('arc_favs',[]),recent=S.get('arc_recent',[]),coins=S.get('arc_coins',0),hi=S.get('arc_hi',0),soundOn=S.get('arc_sound',true);
+const IMG_KEY='arc_imgs_v3';
+let imgCache=S.get(IMG_KEY,{});
+try{['arc_imgs','arc_imgs_v2'].forEach(k=>localStorage.removeItem(k))}catch{}
+const pad=n=>String(n).padStart(6,'0');
+
+/* ===== SOUND ===== */
+let ac;
+function beep(f=660,d=.08,type='square'){if(!soundOn)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=.06;
+ o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch{}}
+const coinSfx=()=>{beep(988,.07);setTimeout(()=>beep(1319,.25),70)};
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',1800)}
+
+/* ===== BOOT SCREEN ===== */
+const lines=['ARCADE BIOS v8.5','MEMORY CHECK.... 640K OK','LOADING CARTRIDGES....','CALIBRATING JOYSTICK.... OK','READY.'];
+function closeBoot(){const b=document.getElementById('boot');if(b.classList.contains('out'))return;b.classList.add('out');setTimeout(()=>b.style.display='none',450);coinSfx()}
+(function(){const el=document.getElementById('bootText');let i=0;const t=setInterval(()=>{
+  if(i>=lines.length){clearInterval(t);setTimeout(closeBoot,700);return}
+  el.innerHTML+=lines[i++]+'<br>';beep(440+i*80,.04)},220)})();
+document.addEventListener('pointerdown',closeBoot,{once:true});
+document.addEventListener('keydown',closeBoot,{once:true});
+
+/* ===== DISPLAY NAMES + ICONS ===== */
+function pretty(raw){
+ let s=raw.replace(/^cl/i,'').replace(/\s*\(\d+\)\s*$/,'').replace(/\.html$/i,'').replace(/[_-]+/g,' ');
+ s=s.replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/\s+/g,' ').trim();
+ return (s||raw).toUpperCase();
+}
+const icons=[[/poke|pikachu|eevee/,'⚡'],[/mario|luigi|yoshi|wario|peach/,'🍄'],[/sonic|tails|knuckles/,'💨'],
+ [/zelda|loz|link/,'🗡'],[/fnf|funkin/,'🎤'],[/fnaf|freddy|granny|horror|slender|backrooms|baldi/,'👻'],
+ [/doom|quake|cod|shoot|gun|sniper|halo|wolfenstein/,'🔫'],[/soccer|fifa|basket|nba|football|madden|baseball|tennis|golf|hockey|nhl|bowl/,'🏈'],
+ [/race|racing|kart|drift|car|moto|bike|truck|road|highway|speed/,'🏎'],[/kombat|fighter|smash|tekken|boxing|punch/,'🥊'],
+ [/craft|eagler/,'⛏'],[/papa/,'🍔'],[/tetris|2048|puzzle|chess|wordle|solitaire|block/,'🧩'],
+ [/kirby/,'⭐'],[/megaman|metroid|robo/,'🤖'],[/clicker|idle|tycoon/,'🖱']];
+function iconFor(n){n=n.toLowerCase();for(const[r,i]of icons)if(r.test(n))return i;return '🕹'}
+
+/* ===== SMARTER SEARCH NAMES FOR PICTURES ===== */
+const ALIASES=[
+ [/^poke(?!mon)/,'pokemon '],[/^fnaf/,'five nights at freddys '],[/^fnf/,'friday night funkin '],
+ [/^sm64/,'super mario 64 '],[/^nsmb/,'new super mario bros '],[/^smb/,'super mario bros '],
+ [/^loz/,'legend of zelda '],[/^mmbn/,'mega man battle network '],[/^mmsf/,'mega man star force '],
+ [/^mmx/,'mega man x '],[/^btd/,'bloons tower defense '],[/^bloonstd/,'bloons tower defense '],
+ [/^dbz/,'dragon ball z '],[/^db/,'dragon ball '],[/^cod/,'call of duty '],[/^gta/,'grand theft auto '],
+ [/^mk(?=\d|trilogy|myth)/,'mortal kombat '],[/^ff(?=\d|[ivx]+$)/,'final fantasy '],[/^nfs/,'need for speed '],
+ [/^tmnt/,'teenage mutant ninja turtles '],[/^dkc/,'donkey kong country '],[/^dk(?!n)/,'donkey kong '],
+ [/^pvz/,'plants vs zombies '],[/^ssf2/,'super smash flash 2 '],[/^sf2/,'street fighter 2 '],
+ [/^re(?=\d)/,'resident evil '],[/^cs(?=\d)/,'counter strike '],[/^ctgp/,'mario kart '],
+ [/oot$/,' ocarina of time'],[/^hl/,'half life '],[/^ddlc/,'doki doki literature club '],
+ [/^thps|^tonyhawk/,'tony hawk pro skater '],[/^sotn$/,'castlevania symphony of the night'],
+ [/^btts/,'big tower tiny square '],[/^kh/,'kingdom hearts '],[/ modded$/,'']
+];
+const WORDS=['super','mario','sonic','kart','bros','world','land','advance','racing','simulator','emerald',
+ 'sapphire','ruby','crystal','platinum','diamond','pearl','yellow','firered','leafgreen','heartgold','soulsilver',
+ 'black','white','party','tennis','golf','kong','country','zombies','plants','basketball','football','soccer',
+ 'legends','stars','tower','defense','escape','school','clicker','attack','fighter','street','racer','rider',
+ 'ninja','knight','dungeon','quest','adventure','island','galaxy','edition','deluxe','remastered','classic',
+ 'arcade','pinball','survival','shooter','mania','kombat','mortal','battle','network','zelda','megaman',
+ 'castlevania','metroid','kirby','donkey','wario','yoshi','luigi','bomberman','tetris','pacman','galaga',
+ 'subway','surfers','fireboy','watergirl','papas','minecraft','eaglercraft','learn','tofly','dream','hedgehog',
+ 'crash','bandicoot','spyro','doom','quake','wolfenstein','harvest','moon','fantasy','final',
+ 'smash','flash','tycoon','idle','monkey','mart','retro','bowl','granny','baldi','basics','bloons','ducklife',
+ 'riddle','madness','stickman','stick','hobo','vex','moto','x3m','slope','run','drift','boss','parking','fury'];
+WORDS.sort((a,b)=>b.length-a.length);
+function searchTerm(raw){
+ let s=raw.replace(/^cl/i,'').replace(/\s*\(\d+\)\s*$/,'').replace(/\.html$/i,'').toLowerCase().replace(/[_\-.]+/g,' ').trim();
+ s=s.replace(/(alt|good|goody|fixed|real|working|html|offline|encrypted|enc|debug|hack|redux|remake)$/,'').trim();
+ for(const[r,t]of ALIASES)s=s.replace(r,t);
+ if(!s.includes(' ')||s.length>12){
+  const marks=new Array(s.length+1).fill(false);
+  for(const w of WORDS){let i=s.indexOf(w);while(i!==-1){marks[i]=true;marks[i+w.length]=true;i=s.indexOf(w,i+w.length)}}
+  let out='';for(let i=0;i<s.length;i++){if(marks[i]&&i>0&&s[i-1]!==' ')out+=' ';out+=s[i]}
+  s=out;
+ }
+ s=s.replace(/([a-z])(\d)/g,'$1 $2').replace(/(\d)([a-z])/g,'$1 $2');
+ return s.replace(/\s+/g,' ').trim();
+}
+
+/* ===== PIXEL SPRITES (fallback) ===== */
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const spriteCache={};
+function sprite(name){if(spriteCache[name])return spriteCache[name];
+ const c=document.createElement('canvas');c.width=c.height=10;const x=c.getContext('2d');
+ let h=hash(name);const hue=h%360;x.fillStyle='#001a08';x.fillRect(0,0,10,10);
+ const cols=[`hsl(${hue},95%,55%)`,`hsl(${(hue+150)%360},95%,60%)`,'#fff'];
+ for(let y=1;y<9;y++)for(let i=1;i<5;i++){h=Math.imul(h^(h>>>13),1597334677)>>>0;const v=h%4;
+  if(v){x.fillStyle=cols[v-1];x.fillRect(i,y,1,1);x.fillRect(9-i,y,1,1)}}
+ return spriteCache[name]=c.toDataURL()}
+const picFor=n=>imgCache[n]||sprite(n);
+
+/* ===== WIKIPEDIA COVER ART ===== */
+const wq=[];let wActive=0;
+function showPic(tile){
+ const raw=tile.dataset.raw,img=tile.querySelector('img');
+ if(imgCache[raw]){img.src=imgCache[raw];img.classList.add('real');return}
+ img.src=sprite(raw);
+ if(raw in imgCache)return;
+ wq.push(tile);pumpWiki();
+}
+function wikiFind(term){
+ const url='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*'+
+  '&generator=search&gsrlimit=3&gsrnamespace=0'+
+  '&prop=pageimages&piprop=thumbnail&pithumbsize=200&pilicense=any'+
+  '&gsrsearch='+encodeURIComponent(term);
+ return fetch(url).then(r=>r.json()).then(d=>{
+  const pages=d.query&&d.query.pages?Object.values(d.query.pages).sort((a,b)=>a.index-b.index):[];
+  const hit=pages.find(p=>p.thumbnail&&p.thumbnail.source);
+  return hit?hit.thumbnail.source:'';
+ });
+}
+function pumpWiki(){
+ while(wActive<4&&wq.length){
+  const tile=wq.shift(),raw=tile.dataset.raw,img=tile.querySelector('img');
+  const term=searchTerm(raw);
+  wActive++;img.classList.add('loading');
+  wikiFind(term+' video game')
+   .then(src=>src||wikiFind(term))
+   .then(src=>{
+    imgCache[raw]=src;S.set(IMG_KEY,imgCache);
+    if(src){img.src=src;img.classList.add('real')}
+   }).catch(()=>{}).finally(()=>{img.classList.remove('loading');wActive--;pumpWiki()});
+ }
+}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);showPic(e.target)}}),{rootMargin:'300px'});
+
+/* ===== BUILD TILES IN BATCHES ===== */
+const allBtns=()=>[...document.querySelectorAll('#sections-container input[type=button]')];
+const findBtn=n=>allBtns().find(b=>b.value.trim()===n);
+const seen=new Set();
+function makeTile(btn){
+ const name=btn.value.trim(),label=pretty(name),key=label.replace(/[^A-Z0-9]/g,'');
+ if(seen.has(key)){btn.style.display='none';return}
+ seen.add(key);
+ const tile=document.createElement('div');tile.className='tile'+(btn.dataset.extra?' extra':'');tile.dataset.raw=name;
+ tile.dataset.name=label.toLowerCase()+' '+name.toLowerCase()+' '+searchTerm(name);
+ tile.innerHTML='<span class="ico"></span><button class="star" title="Favorite">★</button><img alt=""><div class="nm"></div>';
+ tile.querySelector('.ico').textContent=iconFor(name);
+ tile.querySelector('.nm').textContent=label;
+ tile.querySelector('.star').classList.toggle('on',favs.includes(name));
+ btn.parentNode.insertBefore(tile,btn);tile.appendChild(btn);btn.style.display='none';
+ tile.addEventListener('mouseenter',()=>beep(1200,.02));
+ tile.addEventListener('click',e=>{
+  if(e.target===btn)return;
+  if(e.target.classList.contains('star')){e.stopPropagation();toggleFav(name);return}
+  play(name)});
+ io.observe(tile);
+}
+function enhance(){
+ const list=[...document.querySelectorAll('#sections-container input[type=button]:not([data-done])')];
+ if(!list.length)return;
+ list.forEach(b=>b.dataset.done=1);
+ list.sort((a,b)=>(b.dataset.extra?1:0)-(a.dataset.extra?1:0));
+ let i=0;
+ (function step(){
+  const end=Math.min(i+60,list.length);
+  for(;i<end;i++)makeTile(list[i]);
+  document.getElementById('count').textContent=seen.size;
+  if(i<list.length)requestAnimationFrame(step);else applySearch();
+ })();
+}
+let pending=false;
+new MutationObserver(()=>{if(pending)return;pending=true;setTimeout(()=>{pending=false;enhance()},50)})
+ .observe(document.getElementById('sections-container'),{childList:true,subtree:true});
+
+/* ===== PLAY ===== */
+function play(name){const b=findBtn(name);if(!b)return toast('GAME NOT FOUND');
+ coinSfx();coins+=100;if(coins>hi){hi=coins;S.set('arc_hi',hi)}S.set('arc_coins',coins);
+ recent=[name,...recent.filter(n=>n!==name)].slice(0,8);S.set('arc_recent',recent);
+ hud();renderShelves();toast('LOADING '+pretty(name)+'...');
+ if(b.dataset.extra)b.click();else setTimeout(()=>b.click(),250)}
+function hud(){document.getElementById('coins').textContent=pad(coins);document.getElementById('hi').textContent=pad(hi)}
+
+/* ===== FAVORITES + RECENT ===== */
+function toggleFav(n){favs=favs.includes(n)?favs.filter(f=>f!==n):[...favs,n];S.set('arc_favs',favs);
+ beep(favs.includes(n)?880:220,.1);toast(favs.includes(n)?'★ SAVED':'REMOVED');
+ document.querySelectorAll('.tile').forEach(t=>{if(t.dataset.raw===n)t.querySelector('.star').classList.toggle('on',favs.includes(n))});
+ renderShelves()}
+function renderShelves(){[['favs',favs,'NO FAVORITES YET — HIT ★ ON A GAME'],['recent',recent,'NOTHING PLAYED YET']].forEach(([id,list,msg])=>{
+ const el=document.getElementById(id);el.innerHTML='';
+ if(!list.length){el.innerHTML='<span class="none">'+msg+'</span>';return}
+ list.forEach(n=>{const c=document.createElement('div');c.className='chip';c.innerHTML='<img alt=""><span></span>';
+  c.querySelector('img').src=picFor(n);c.querySelector('span').textContent=iconFor(n)+' '+pretty(n);c.onclick=()=>play(n);el.appendChild(c)})})}
+
+/* ===== SEARCH ===== */
+const q=document.getElementById('q');
+function applySearch(){const v=q.value.trim().toLowerCase();
+ document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('hide',!!v&&!t.dataset.name.includes(v)));
+ document.querySelectorAll('.letter-section').forEach(s=>s.classList.toggle('hide',!!v&&!s.querySelector('.tile:not(.hide)')))}
+q.addEventListener('input',()=>{beep(300+q.value.length*40,.03);applySearch()});
+
+/* ===== BUTTONS ===== */
+document.getElementById('randBtn').onclick=()=>{const t=[...document.querySelectorAll('.tile:not(.hide)')];if(!t.length)return;
+ const pick=t[Math.floor(Math.random()*t.length)];pick.scrollIntoView({behavior:'smooth',block:'center'});
+ pick.style.boxShadow='0 0 30px var(--c)';setTimeout(()=>{pick.style.boxShadow='';play(pick.dataset.raw)},700)};
+const themes=[['#33ff66','#0f5a25'],['#ffb000','#5a3d00'],['#00e5ff','#004a55'],['#ff3df2','#55004f']];let ti=S.get('arc_theme',0);
+function setTheme(){document.documentElement.style.setProperty('--c',themes[ti][0]);document.documentElement.style.setProperty('--dim',themes[ti][1]);S.set('arc_theme',ti)}
+document.getElementById('themeBtn').onclick=()=>{ti=(ti+1)%themes.length;setTheme();beep(523,.1)};
+const sb=document.getElementById('soundBtn');const paintSound=()=>sb.textContent=soundOn?'🔊 SOUND':'🔇 MUTED';
+sb.onclick=()=>{soundOn=!soundOn;S.set('arc_sound',soundOn);paintSound();beep()};
+let rainOn=S.get('arc_rain',true);document.getElementById('rainBtn').onclick=()=>{rainOn=!rainOn;S.set('arc_rain',rainOn);document.getElementById('rain').style.display=rainOn?'block':'none'};
+document.getElementById('reloadBtn').onclick=()=>location.reload();
+
+/* ===== KEYS + KONAMI CODE ===== */
+const konami=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];let kp=0;
+addEventListener('keydown',e=>{
+ if(e.key===konami[kp]){kp++;if(kp===konami.length){kp=0;document.body.classList.toggle('rainbow');coins+=9999;hud();toast('CHEAT MODE ACTIVATED!');[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*120))}}else kp=0;
+ if(document.activeElement===q){if(e.key==='Escape'){q.value='';applySearch();q.blur()}return}
+ if(e.key==='/'){e.preventDefault();q.focus()}
+ if(e.key==='r'||e.key==='R')document.getElementById('randBtn').click();
+});
+
+/* ===== MATRIX RAIN ===== */
+const cv=document.getElementById('rain'),cx=cv.getContext('2d');let drops=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight;drops=Array(Math.ceil(cv.width/16)).fill(0).map(()=>Math.random()*-50)}
+size();addEventListener('resize',size);
+setInterval(()=>{if(!rainOn)return;cx.fillStyle='rgba(0,0,0,.12)';cx.fillRect(0,0,cv.width,cv.height);
+ cx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--c');cx.font='16px VT323';
+ drops.forEach((y,i)=>{cx.fillText('01アイウエオカキクケコ#$%'[Math.random()*20|0],i*16,y*16);drops[i]=y*16>cv.height&&Math.random()>.97?0:y+1})},60);
+
+/* ===== CLOCK + START ===== */
+setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString([],{hour12:false}),1000);
+setTheme();paintSound();hud();renderShelves();if(!rainOn)document.getElementById('rain').style.display='none';
+</script>
+
+<!-- All the original games -->
+<script src="https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/games.js"></script>
+
+<!-- Adds your extra games (Retro Bowl Modded) -->
+<script>
+function openRepoGame(g){
+ const w=window.open('about:blank','_blank');
+ if(w)w.document.write('<body style="background:#000;color:#33ff66;font-family:monospace;padding:20px">LOADING '+pretty(g.name)+'...</body>');
+ const base=`https://cdn.jsdelivr.net/gh/${g.repo}@${g.branch}/`;
+ const [user,proj]=g.repo.split('/');
+ fetch(base+g.file+'?t='+Date.now()).then(r=>{if(!r.ok)throw new Error('missing');return r.text()}).then(html=>{
+  const tag=`<base href="${base}">`;
+  html=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,m=>m+tag):tag+html;
+  if(w){w.document.open();w.document.write(html);w.document.close()}
+ }).catch(()=>{if(w)w.location.href=`https://${user}.github.io/${proj}/`});
+}
+(function addExtras(){
+ EXTRAS.forEach(g=>{
+  const sec=document.getElementById('section-'+g.letter);
+  const box=sec&&sec.querySelector('.buttons-container');
+  if(!box||box.querySelector(`input[value="${g.name}"]`))return;
+  sec.classList.remove('empty');
+  const b=document.createElement('input');b.type='button';b.value=g.name;b.dataset.extra=1;
+  b.onclick=()=>openRepoGame(g);
+  box.prepend(b);
+ });
+})();
+</script>
+</body>
+</html>
